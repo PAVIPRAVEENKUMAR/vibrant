@@ -130,10 +130,14 @@ export default function MachineDetail() {
     const [chatQuery, setChatQuery] = useState("");
     const [chatResponse, setChatResponse] = useState<any>(null);
     const [loading, setLoading] = useState(false);
+    const [loadingMetrics, setLoadingMetrics] = useState(true);
+    const [metricsError, setMetricsError] = useState<string | null>(null);
 
     useEffect(() => {
         const fetchMetrics = async () => {
-            let data: any[] = await getMetrics(id);
+            setLoadingMetrics(true);
+            setMetricsError(null);
+            try {let data: any[] = await getMetrics(id);
 
             if (!data || data.length === 0) {
                 // Fallback to synthetic data when backend is offline
@@ -149,8 +153,15 @@ export default function MachineDetail() {
 
             setMetrics(chronological);
             setInsights(analyzeMetrics(chronological));
-        };
-
+        } catch (e) {
+        console.error(e);
+        setMetrics([]);
+        setInsights(null);
+        setMetricsError("Failed to load metrics. Please try again.");
+        }finally {
+            setLoadingMetrics(false);
+        }
+    };
         fetchMetrics();
         const interval = setInterval(fetchMetrics, 5000);
         return () => clearInterval(interval);
@@ -186,6 +197,22 @@ export default function MachineDetail() {
                         Monitoring Active
                     </span>
                 </div>
+
+                    {loadingMetrics && (
+                        <div className="bg-gray-800 rounded-lg border border-gray-700 p-4 text-gray-400">
+                        Loading live metrics...
+                        </div>
+                    )}
+
+                    {metricsError && (
+                        <div className="bg-red-900/40 border border-red-500 text-red-200 rounded-lg p-3 text-sm">
+                        {metricsError}
+                        </div>
+                    )}
+
+                    {!loadingMetrics && metrics.length > 0 && (
+                        <VibrationChart data={metrics} />
+                    )}
 
                 {/* Summary metrics */}
                 {insights && (
@@ -249,10 +276,17 @@ export default function MachineDetail() {
                     </div>
                 )}
 
+
                 {/* Charts */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div className="lg:col-span-2">
-                        <VibrationChart data={metrics} />
+                        {!loadingMetrics && metrics.length > 0 ? (
+                    <VibrationChart data={metrics} />
+                   ) : (
+               <div className="bg-gray-800 rounded-lg border border-gray-700 p-4 text-gray-400">
+                   {loadingMetrics ? 'Loading live metrics...' : 'No data available.'}
+            </div>
+          )}
                     </div>
 
                     {/* Fault fingerprint */}

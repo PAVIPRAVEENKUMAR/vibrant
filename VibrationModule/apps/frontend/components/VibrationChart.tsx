@@ -5,12 +5,14 @@ interface VibrationChartProps {
     data: any[];
 }
 
+
 export default function VibrationChart({ data }: VibrationChartProps) {
+    const safeData = Array.isArray(data) ? data : [];
     return (
         <div className="h-64 w-full bg-gray-800 p-4 rounded-lg border border-gray-700">
             <h3 className="text-sm font-semibold text-gray-400 mb-4">Vibration Trend (RMS)</h3>
             <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data}>
+                <LineChart data={safeData.slice(-50)}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                     <XAxis
                         dataKey="timestamp"

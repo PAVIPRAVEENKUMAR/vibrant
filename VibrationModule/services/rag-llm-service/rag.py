@@ -67,25 +67,37 @@ def ingest_document(text):
     logger.info("Ingested document")
 
 def query_rag(query_text, context_filter=None):
-    connect_milvus()
-    collection = Collection(COLLECTION_NAME)
-    collection.load()
-    
-    query_embedding = get_embedding(query_text)
-    
-    search_params = {"metric_type": "L2", "params": {"nprobe": 10}}
-    results = collection.search(
-        data=[query_embedding],
-        anns_field="embedding",
-        param=search_params,
-        limit=3,
-        output_fields=["text"]
-    )
-    
-    context = ""
-    for hits in results:
-        for hit in hits:
-            context += hit.entity.get("text") + "\n---\n"
+    try:
+        connect_milvus()
+        collection = Collection(COLLECTION_NAME)
+        collection.load()
+    except Exception as e:
+        logger.error(f"Failed to connect to Milvus: {e}")
+        return {
+            "summary": "Failed to connect to Milvus",
+            "likely_causes": ["Milvus connection error"],
+            "immediate_actions": ["Check Milvus connection"],
+            "confidence_score": 0.0
+        }
+    try:
+        query_embedding = get_embedding(query_text)
+        
+        search_params = {"metric_type": "L2", "params": {"nprobe": 10}}
+        results = collection.search(
+            data=[query_embedding],
+            anns_field="embedding",
+            param=search_params,
+            limit=3,
+            output_fields=["text"]
+        )
+        
+        context = ""
+        for hits in results:
+            for hit in hits:
+                context += hit.entity.get("text") + "\n---\n"
+    except Exception as e:
+        logger.error(f"Failed to get context: {e}")
+        context = ""
             
     # LLM Query
     prompt = f"""

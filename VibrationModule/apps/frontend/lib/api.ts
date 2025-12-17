@@ -6,17 +6,60 @@ import axios from 'axios';
 // We might need a proxy in next.config.js or CORS.
 // For now, we'll use localhost:8000 directly.
 
-const API_URL = 'http://localhost:8000/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3000';
+const API_URL = `${API_BASE_URL}/api`;
+export const TOKEN_STORAGE_KEY = 'vg.auth.token';
 
-// Mock token for now (Gateway expects Bearer token)
-const TOKEN = 'mock-token';
+let inMemoryToken: string | null = null;
 
-const api = axios.create({
-    baseURL: API_URL,
-    headers: {
-        'Authorization': `Bearer ${TOKEN}`
+const getStoredToken = () => {
+  if (typeof window === 'undefined') {
+    return inMemoryToken;
+  }
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
+};
+
+export const setAuthToken = (token: string | null) => {
+  inMemoryToken = token;
+  if (typeof window !== 'undefined') {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
     }
+  }
+};
+
+const api = axios.create({ baseURL: API_URL });
+
+api.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token) {
+    config.headers = config.headers ?? {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
+
+export const login = async (username: string, password: string) => {
+  const payload = new URLSearchParams({
+    username,
+    password,
+    grant_type: 'password',
+  });
+
+  const res = await axios.post(`${API_BASE_URL}/token`, payload, {
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  });
+
+  if (!res.data?.access_token) {
+    throw new Error('Missing token in response');
+  }
+
+  return res.data as { access_token: string; token_type: string };
+};
+
+export const logout = () => setAuthToken(null);
 
 export const getMachines = async () => {
     // Mock response if API not ready

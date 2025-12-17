@@ -6,6 +6,7 @@ from jose import JWTError, jwt
 from datetime import datetime, timedelta
 from typing import Optional
 from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
 
 # Config
 SECRET_KEY = os.getenv("API_SECRET_KEY", "super-secret-key-change-me")
@@ -18,6 +19,21 @@ ML_URL = os.getenv("ML_URL", "http://ml-service:8000")
 RAG_URL = os.getenv("RAG_URL", "http://rag-llm-service:8000")
 
 app = FastAPI(title="Vibration Platform API Gateway")
+
+cors_origins = os.getenv("ALLOWED_ORIGINS", "")
+allowed_origins = [
+    origin.strip() for origin in cors_origins.split(",") if origin.strip()
+] or [
+    "https://anne-answered-submit-humanities.trycloudflare.com"
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
@@ -89,7 +105,10 @@ async def get_machines(current_user: TokenData = Depends(get_current_user)):
 
 @app.get("/api/metrics/{machine_id}")
 async def get_metrics(machine_id: str, limit: int = 100, current_user: TokenData = Depends(get_current_user)):
-    return await proxy_request(f"{TIMESERIES_URL}/metrics/{machine_id}", "GET", params={"limit": limit})
+    return await proxy_request(
+        f"{TIMESERIES_URL}/metrics", 
+    "GET", params= {"machine_id": machine_id,"limit": limit},
+    )
 
 @app.get("/api/alerts")
 async def get_alerts(limit: int = 50, current_user: TokenData = Depends(get_current_user)):

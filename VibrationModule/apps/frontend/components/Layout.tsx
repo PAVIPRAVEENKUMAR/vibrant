@@ -19,14 +19,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                         <Activity className="w-5 h-5 mr-3" />
                         Simulator
                     </Link>
-                    <Link href="/alerts" className="flex items-center px-6 py-3 hover:bg-gray-700 text-gray-300 hover:text-white">
+                    {/*<Link href="/alerts" className="flex items-center px-6 py-3 hover:bg-gray-700 text-gray-300 hover:text-white">
                         <AlertTriangle className="w-5 h-5 mr-3" />
                         Alerts
                     </Link>
                     <Link href="/settings" className="flex items-center px-6 py-3 hover:bg-gray-700 text-gray-300 hover:text-white">
                         <Settings className="w-5 h-5 mr-3" />
                         Settings
-                    </Link>
+                    </Link>*/}
                 </nav>
             </aside>
 

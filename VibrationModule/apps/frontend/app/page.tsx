@@ -5,7 +5,8 @@ import Layout from '@/components/Layout';
 import MachineCard from '@/components/MachineCard';
 import AlertsList from '@/components/AlertsList';
 import FleetSummary from '@/components/FleetSummary';
-import { getMachines, getMetrics, getAlerts } from '@/lib/api';
+import { getMachines, getMetrics, getAlerts, TOKEN_STORAGE_KEY } from '@/lib/api';
+import { useRouter } from "next/navigation";
 
 type MachineTrendPoint = {
   timestamp: string;
@@ -27,6 +28,19 @@ export default function Dashboard() {
   const [machines, setMachines] = useState<string[]>([]);
   const [machineData, setMachineData] = useState<Record<string, MachineOverview>>({});
   const [alerts, setAlerts] = useState<any[]>([]);
+  const router = useRouter();
+  const [isAuthed, setIsAuthed] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+    setIsAuthed(true);
+  }, [router]);
+
 
   const buildOverview = (id: string, metrics: any[]): MachineOverview => {
     let latest: any;
@@ -84,6 +98,7 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
+    if (!isAuthed) return;
     const fetchData = async () => {
       const m = await getMachines();
       setMachines(m);
@@ -103,7 +118,9 @@ export default function Dashboard() {
     fetchData();
     const interval = setInterval(fetchData, 5000); // Poll every 5s
     return () => clearInterval(interval);
-  }, []);
+  }, [isAuthed ]);
+
+  if (!isAuthed) return null;
 
   return (
     <Layout>
